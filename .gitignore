@@ -1,0 +1,7 @@
+# Local overrides with real credentials (never commit this file)
+api/config.local.php
+
+# Uploaded manuscripts
+uploads/*
+!uploads/.htaccess
+!uploads/.gitkeep

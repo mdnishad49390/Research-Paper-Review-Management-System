@@ -94,11 +94,11 @@
           <div class="field-row">
             <div class="field">
               <label for="regPass">Password</label>
-              <input id="regPass" name="password" type="password" autocomplete="new-password" required>
+              <input id="regPass" name="password" type="password" autocomplete="new-password" minlength="8" required>
             </div>
             <div class="field">
               <label for="regPass2">Confirm password</label>
-              <input id="regPass2" name="password2" type="password" autocomplete="new-password" required>
+              <input id="regPass2" name="password2" type="password" autocomplete="new-password" minlength="8" required>
             </div>
           </div>
           <button class="btn-primary" type="submit">Create Author Account</button>
@@ -111,6 +111,7 @@
 
 </div>
 
+<script src="js/api.js"></script>
 <script src="js/auth.js"></script>
 </body>
 </html>

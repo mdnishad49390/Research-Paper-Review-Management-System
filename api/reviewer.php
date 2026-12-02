@@ -1,623 +1,216 @@
 <?php
+/**
+ * Reviewer API (requires an authenticated REVIEWER session).
+ *
+ * Actions:
+ *   GET  ?action=my_assignments -> assignments for the signed-in reviewer
+ *   POST ?action=submit_review  -> submit a score/recommendation for an assignment
+ */
 
-error_reporting(E_ALL);
-ini_set('display_errors', 1);
+declare(strict_types=1);
 
-header('Content-Type: application/json');
+require_once __DIR__ . '/bootstrap.php';
 
-require_once 'db.php';
+$user       = require_auth(['REVIEWER']);
+$reviewerId = (int) ($user['reviewer_id'] ?? 0);
+$conn       = get_db_connection();
+$action     = (string) ($_GET['action'] ?? '');
 
-$conn = get_db_connection();
-
-$action = $_GET['action'] ?? '';
-
-/*
-   Temporary test reviewer
-
-   REVIEWER_ID = 2
-*/
-
-
-/* =====================================================
-   MY ASSIGNMENTS
-   ===================================================== */
+if ($reviewerId <= 0) {
+    json_error('Your account is not linked to a reviewer profile.', 403);
+}
 
 if ($action === 'my_assignments') {
+    require_method('GET');
 
-    $reviewer_id = intval($_GET['reviewer_id'] ?? 2);
+    try {
+        $stmt = oci_parse_or_throw(
+            $conn,
+            "SELECT
+                RA.ASSIGNMENT_ID,
+                TO_CHAR(RA.ASSIGNMENT_DATE, 'YYYY-MM-DD') AS ASSIGNMENT_DATE,
+                RA.ASSIGNMENT_STATUS,
+                RA.PAPER_ID,
+                P.TITLE,
+                P.ABSTRACT,
+                P.PAGE_COUNT,
+                P.PAPER_STATUS,
+                P.TRACK_ID,
+                NVL(T.TRACK_NAME, 'Unassigned') AS TRACK_NAME,
+                R.SCORE,
+                R.RECOMMENDATION,
+                R.COMMENTS
+             FROM REVIEW_ASSIGNMENT RA
+             JOIN PAPER P ON RA.PAPER_ID = P.PAPER_ID
+             LEFT JOIN TRACK T ON P.TRACK_ID = T.TRACK_ID
+             LEFT JOIN REVIEW R ON RA.ASSIGNMENT_ID = R.ASSIGNMENT_ID
+            WHERE RA.REVIEWER_ID = :reviewer_id
+            ORDER BY RA.ASSIGNMENT_DATE DESC, RA.ASSIGNMENT_ID DESC"
+        );
 
-    if ($reviewer_id <= 0) {
+        oci_bind_by_name($stmt, ':reviewer_id', $reviewerId);
+        oci_execute_or_throw($stmt);
 
-        echo json_encode([
-            "success" => false,
-            "error" => "Valid reviewer_id is required."
-        ]);
+        $assignments = [];
 
-        oci_close($conn);
-        exit;
-    }
-
-
-    $sql = "
-        SELECT
-            RA.ASSIGNMENT_ID,
-            RA.ASSIGNMENT_DATE,
-            RA.ASSIGNMENT_STATUS,
-            RA.PAPER_ID,
-            P.TITLE,
-            P.ABSTRACT,
-            P.PAGE_COUNT,
-            P.PAPER_STATUS,
-            P.TRACK_ID,
-            R.SCORE
-
-        FROM REVIEW_ASSIGNMENT RA
-
-        INNER JOIN PAPER P
-            ON RA.PAPER_ID = P.PAPER_ID
-
-        LEFT JOIN REVIEW R
-            ON RA.ASSIGNMENT_ID = R.ASSIGNMENT_ID
-
-        WHERE RA.REVIEWER_ID = :reviewer_id
-
-        ORDER BY RA.ASSIGNMENT_DATE DESC
-    ";
-
-
-    $stmt = oci_parse($conn, $sql);
-
-    oci_bind_by_name(
-        $stmt,
-        ":reviewer_id",
-        $reviewer_id
-    );
-
-
-    if (!oci_execute($stmt)) {
-
-        $error = oci_error($stmt);
-
-        echo json_encode([
-            "success" => false,
-            "error" => $error['message']
-        ]);
+        while ($row = oci_fetch_assoc($stmt)) {
+            $assignments[] = [
+                'assignment_id'     => (int) $row['ASSIGNMENT_ID'],
+                'assignment_date'   => (string) $row['ASSIGNMENT_DATE'],
+                'assignment_status' => (string) $row['ASSIGNMENT_STATUS'],
+                'paper_id'          => (int) $row['PAPER_ID'],
+                'title'             => (string) $row['TITLE'],
+                'abstract'          => (string) $row['ABSTRACT'],
+                'page_count'        => (int) $row['PAGE_COUNT'],
+                'paper_status'      => (string) $row['PAPER_STATUS'],
+                'track_id'          => (int) $row['TRACK_ID'],
+                'track_name'        => (string) $row['TRACK_NAME'],
+                'score'             => $row['SCORE'] !== null ? (int) $row['SCORE'] : null,
+                'recommendation'    => $row['RECOMMENDATION'] !== null ? (string) $row['RECOMMENDATION'] : null,
+                'comments'          => $row['COMMENTS'] !== null ? (string) $row['COMMENTS'] : null,
+            ];
+        }
 
         oci_free_statement($stmt);
-        oci_close($conn);
-        exit;
+
+        json_response([
+            'success'     => true,
+            'reviewer_id' => $reviewerId,
+            'count'       => count($assignments),
+            'assignments' => $assignments,
+        ]);
+    } catch (Throwable $e) {
+        fail_server($e);
     }
-
-
-    $assignments = [];
-
-
-    while ($row = oci_fetch_assoc($stmt)) {
-
-        $assignments[] = [
-
-            "assignment_id" =>
-                $row["ASSIGNMENT_ID"],
-
-            "assignment_date" =>
-                $row["ASSIGNMENT_DATE"],
-
-            "assignment_status" =>
-                $row["ASSIGNMENT_STATUS"],
-
-            "paper_id" =>
-                $row["PAPER_ID"],
-
-            "title" =>
-                $row["TITLE"],
-
-            "abstract" =>
-                $row["ABSTRACT"],
-
-            "page_count" =>
-                $row["PAGE_COUNT"],
-
-            "paper_status" =>
-                $row["PAPER_STATUS"],
-
-            "track_id" =>
-                $row["TRACK_ID"],
-
-            "score" =>
-                $row["SCORE"]
-
-        ];
-    }
-
-
-    echo json_encode([
-
-        "success" => true,
-
-        "reviewer_id" =>
-            $reviewer_id,
-
-        "count" =>
-            count($assignments),
-
-        "assignments" =>
-            $assignments
-
-    ]);
-
-
-    oci_free_statement($stmt);
-    oci_close($conn);
-
-    exit;
 }
-
-
-
-/* =====================================================
-   SUBMIT REVIEW
-   ===================================================== */
 
 if ($action === 'submit_review') {
+    require_method('POST');
+    require_csrf();
 
-    $input = json_decode(
-        file_get_contents("php://input"),
-        true
-    );
+    $input = read_json_body();
 
+    $assignmentId   = (int) ($input['assignment_id'] ?? 0);
+    $score          = (int) ($input['score'] ?? 0);
+    $recommendation = trim((string) ($input['recommendation'] ?? ''));
+    $comments       = trim((string) ($input['comments'] ?? ''));
 
-    $assignment_id =
-        intval($input['assignment_id'] ?? 0);
+    $allowedRecommendations = ['Accept', 'Minor Revision', 'Major Revision', 'Reject'];
 
-    $score =
-        intval($input['score'] ?? 0);
-
-    $recommendation =
-        trim($input['recommendation'] ?? '');
-
-    $comments =
-        trim($input['comments'] ?? '');
-
-
-    /*
-       Temporary test reviewer
-    */
-
-    $reviewer_id = 2;
-
-
-
-    /* -------------------------------------------------
-       Validate input
-       ------------------------------------------------- */
-
-    if (
-        !$assignment_id ||
-        !$score ||
-        !$recommendation ||
-        !$comments
-    ) {
-
-        echo json_encode([
-            "success" => false,
-            "error" => "All review fields must be provided."
-        ]);
-
-        oci_close($conn);
-        exit;
+    if ($assignmentId <= 0 || $score <= 0 || $recommendation === '' || $comments === '') {
+        json_error('All review fields must be provided.', 422);
     }
 
-
-    if (
-        $score < 1 ||
-        $score > 10
-    ) {
-
-        echo json_encode([
-            "success" => false,
-            "error" => "Score must be between 1 and 10."
-        ]);
-
-        oci_close($conn);
-        exit;
+    if ($score < 1 || $score > 10) {
+        json_error('Score must be between 1 and 10.', 422);
     }
 
+    if (!in_array($recommendation, $allowedRecommendations, true)) {
+        json_error('Invalid recommendation.', 422);
+    }
 
+    if (strlen($comments) > 2000) {
+        json_error('Comments must be 2000 characters or fewer.', 422);
+    }
 
-    /* =================================================
-       CHECK ASSIGNMENT
-       ================================================= */
-
-    $checkSql = "
-        SELECT
-            ASSIGNMENT_ID,
-            ASSIGNMENT_STATUS,
-            PAPER_ID
-
-        FROM REVIEW_ASSIGNMENT
-
-        WHERE ASSIGNMENT_ID = :assignment_id
-          AND REVIEWER_ID = :reviewer_id
-    ";
-
-
-    $checkStmt =
-        oci_parse(
+    try {
+        $checkStmt = oci_parse_or_throw(
             $conn,
-            $checkSql
+            'SELECT ASSIGNMENT_ID, ASSIGNMENT_STATUS, PAPER_ID
+               FROM REVIEW_ASSIGNMENT
+              WHERE ASSIGNMENT_ID = :assignment_id
+                AND REVIEWER_ID = :reviewer_id'
         );
 
+        oci_bind_by_name($checkStmt, ':assignment_id', $assignmentId);
+        oci_bind_by_name($checkStmt, ':reviewer_id', $reviewerId);
+        oci_execute_or_throw($checkStmt);
 
-    oci_bind_by_name(
-        $checkStmt,
-        ":assignment_id",
-        $assignment_id
-    );
-
-
-    oci_bind_by_name(
-        $checkStmt,
-        ":reviewer_id",
-        $reviewer_id
-    );
-
-
-    if (!oci_execute($checkStmt)) {
-
-        $error =
-            oci_error($checkStmt);
-
-        echo json_encode([
-            "success" => false,
-            "error" => $error['message']
-        ]);
-
+        $assignment = oci_fetch_assoc($checkStmt);
         oci_free_statement($checkStmt);
-        oci_close($conn);
 
-        exit;
-    }
+        if (!$assignment) {
+            json_error('This assignment does not belong to the current reviewer.', 404);
+        }
 
+        $assignmentStatus = strtoupper(trim((string) $assignment['ASSIGNMENT_STATUS']));
+        $paperId          = (int) $assignment['PAPER_ID'];
 
-    $assignment =
-        oci_fetch_assoc($checkStmt);
+        if ($assignmentStatus === 'COMPLETED') {
+            json_error('This assignment has already been completed.', 409);
+        }
 
-
-    if (!$assignment) {
-
-        echo json_encode([
-            "success" => false,
-            "error" =>
-                "This assignment does not belong to the current reviewer."
-        ]);
-
-        oci_free_statement($checkStmt);
-        oci_close($conn);
-
-        exit;
-    }
-
-
-    $assignmentStatus =
-        strtoupper(
-            trim(
-                $assignment["ASSIGNMENT_STATUS"]
-            )
-        );
-
-
-    if (
-        $assignmentStatus === "COMPLETED"
-    ) {
-
-        echo json_encode([
-            "success" => false,
-            "error" =>
-                "This assignment has already been completed."
-        ]);
-
-        oci_free_statement($checkStmt);
-        oci_close($conn);
-
-        exit;
-    }
-
-
-
-    /* =================================================
-       CHECK FOR EXISTING REVIEW
-       ================================================= */
-
-    $duplicateSql = "
-        SELECT REVIEW_ID
-
-        FROM REVIEW
-
-        WHERE ASSIGNMENT_ID = :assignment_id
-    ";
-
-
-    $duplicateStmt =
-        oci_parse(
+        $duplicateStmt = oci_parse_or_throw(
             $conn,
-            $duplicateSql
+            'SELECT REVIEW_ID FROM REVIEW WHERE ASSIGNMENT_ID = :assignment_id'
         );
+        oci_bind_by_name($duplicateStmt, ':assignment_id', $assignmentId);
+        oci_execute_or_throw($duplicateStmt);
 
-
-    oci_bind_by_name(
-        $duplicateStmt,
-        ":assignment_id",
-        $assignment_id
-    );
-
-
-    if (
-        !oci_execute(
-            $duplicateStmt
-        )
-    ) {
-
-        $error =
-            oci_error($duplicateStmt);
-
-        echo json_encode([
-            "success" => false,
-            "error" => $error['message']
-        ]);
-
-        oci_free_statement($checkStmt);
+        $existingReview = oci_fetch_assoc($duplicateStmt);
         oci_free_statement($duplicateStmt);
-        oci_close($conn);
 
-        exit;
-    }
+        if ($existingReview) {
+            json_error('A review already exists for this assignment.', 409);
+        }
 
-
-    $existingReview =
-        oci_fetch_assoc(
-            $duplicateStmt
-        );
-
-
-    if ($existingReview) {
-
-        echo json_encode([
-            "success" => false,
-            "error" =>
-                "A review already exists for this assignment."
-        ]);
-
-        oci_free_statement($checkStmt);
-        oci_free_statement($duplicateStmt);
-        oci_close($conn);
-
-        exit;
-    }
-
-
-
-    /* =================================================
-       INSERT REVIEW
-       ================================================= */
-
-    $reviewSql = "
-        INSERT INTO REVIEW
-        (
-            REVIEW_ID,
-            REVIEW_DATE,
-            SCORE,
-            COMMENTS,
-            RECOMMENDATION,
-            ASSIGNMENT_ID
-        )
-
-        VALUES
-        (
-            SEQ_REVIEW.NEXTVAL,
-            SYSDATE,
-            :score,
-            :comments,
-            :recommendation,
-            :assignment_id
-        )
-    ";
-
-
-    $reviewStmt =
-        oci_parse(
+        $reviewStmt = oci_parse_or_throw(
             $conn,
-            $reviewSql
+            'INSERT INTO REVIEW
+                (REVIEW_ID, REVIEW_DATE, SCORE, COMMENTS, RECOMMENDATION, ASSIGNMENT_ID)
+             VALUES
+                (SEQ_REVIEW.NEXTVAL, SYSDATE, :score, :comments, :recommendation, :assignment_id)'
         );
 
+        oci_bind_by_name($reviewStmt, ':score', $score);
+        oci_bind_by_name($reviewStmt, ':comments', $comments);
+        oci_bind_by_name($reviewStmt, ':recommendation', $recommendation);
+        oci_bind_by_name($reviewStmt, ':assignment_id', $assignmentId);
 
-    oci_bind_by_name(
-        $reviewStmt,
-        ":score",
-        $score
-    );
+        oci_execute_or_throw($reviewStmt, OCI_NO_AUTO_COMMIT);
 
-
-    oci_bind_by_name(
-        $reviewStmt,
-        ":comments",
-        $comments
-    );
-
-
-    oci_bind_by_name(
-        $reviewStmt,
-        ":recommendation",
-        $recommendation
-    );
-
-
-    oci_bind_by_name(
-        $reviewStmt,
-        ":assignment_id",
-        $assignment_id
-    );
-
-
-    if (
-        !oci_execute(
-            $reviewStmt,
-            OCI_NO_AUTO_COMMIT
-        )
-    ) {
-
-        $error =
-            oci_error($reviewStmt);
-
-        oci_rollback($conn);
-
-        echo json_encode([
-            "success" => false,
-            "error" => $error['message']
-        ]);
-
-        oci_free_statement($checkStmt);
-        oci_free_statement($duplicateStmt);
-        oci_free_statement($reviewStmt);
-        oci_close($conn);
-
-        exit;
-    }
-
-
-
-    /* =================================================
-       UPDATE ASSIGNMENT STATUS
-       ================================================= */
-
-    $updateSql = "
-        UPDATE REVIEW_ASSIGNMENT
-
-        SET ASSIGNMENT_STATUS = 'Completed'
-
-        WHERE ASSIGNMENT_ID = :assignment_id
-          AND REVIEWER_ID = :reviewer_id
-    ";
-
-
-    $updateStmt =
-        oci_parse(
+        $updateStmt = oci_parse_or_throw(
             $conn,
-            $updateSql
+            "UPDATE REVIEW_ASSIGNMENT
+                SET ASSIGNMENT_STATUS = 'Completed'
+              WHERE ASSIGNMENT_ID = :assignment_id
+                AND REVIEWER_ID = :reviewer_id"
         );
 
+        oci_bind_by_name($updateStmt, ':assignment_id', $assignmentId);
+        oci_bind_by_name($updateStmt, ':reviewer_id', $reviewerId);
+        oci_execute_or_throw($updateStmt, OCI_NO_AUTO_COMMIT);
 
-    oci_bind_by_name(
-        $updateStmt,
-        ":assignment_id",
-        $assignment_id
-    );
+        // Make sure legacy submissions move out of the initial state.
+        $paperStmt = oci_parse_or_throw(
+            $conn,
+            "UPDATE PAPER
+                SET PAPER_STATUS = 'Under Review'
+              WHERE PAPER_ID = :paper_id
+                AND PAPER_STATUS = 'Submitted'"
+        );
+        oci_bind_by_name($paperStmt, ':paper_id', $paperId);
+        oci_execute_or_throw($paperStmt, OCI_NO_AUTO_COMMIT);
 
+        if (!oci_commit($conn)) {
+            throw new RuntimeException('Commit failed while submitting the review.');
+        }
 
-    oci_bind_by_name(
-        $updateStmt,
-        ":reviewer_id",
-        $reviewer_id
-    );
-
-
-    if (
-        !oci_execute(
-            $updateStmt,
-            OCI_NO_AUTO_COMMIT
-        )
-    ) {
-
-        $error =
-            oci_error($updateStmt);
-
-        oci_rollback($conn);
-
-        echo json_encode([
-            "success" => false,
-            "error" => $error['message']
-        ]);
-
-        oci_free_statement($checkStmt);
-        oci_free_statement($duplicateStmt);
         oci_free_statement($reviewStmt);
         oci_free_statement($updateStmt);
-        oci_close($conn);
+        oci_free_statement($paperStmt);
 
-        exit;
-    }
-
-
-
-    /* =================================================
-       COMMIT
-       ================================================= */
-
-    if (!oci_commit($conn)) {
-
-        oci_rollback($conn);
-
-        echo json_encode([
-            "success" => false,
-            "error" =>
-                "Database commit failed."
+        json_response([
+            'success'        => true,
+            'message'        => 'Review submitted successfully.',
+            'assignment_id'  => $assignmentId,
+            'score'          => $score,
+            'recommendation' => $recommendation,
         ]);
-
-        oci_free_statement($checkStmt);
-        oci_free_statement($duplicateStmt);
-        oci_free_statement($reviewStmt);
-        oci_free_statement($updateStmt);
-        oci_close($conn);
-
-        exit;
+    } catch (Throwable $e) {
+        @oci_rollback($conn);
+        fail_server($e);
     }
-
-
-
-    /* =================================================
-       SUCCESS
-       ================================================= */
-
-    echo json_encode([
-
-        "success" => true,
-
-        "message" =>
-            "Review submitted successfully.",
-
-        "assignment_id" =>
-            $assignment_id,
-
-        "score" =>
-            $score,
-
-        "recommendation" =>
-            $recommendation
-
-    ]);
-
-
-    oci_free_statement($checkStmt);
-    oci_free_statement($duplicateStmt);
-    oci_free_statement($reviewStmt);
-    oci_free_statement($updateStmt);
-
-    oci_close($conn);
-
-    exit;
 }
 
-
-
-/* =====================================================
-   INVALID ACTION
-   ===================================================== */
-
-echo json_encode([
-    "success" => false,
-    "error" => "Invalid action."
-]);
-
-
-oci_close($conn);
-
-?>
+json_error('Invalid action.', 404);

@@ -39,8 +39,8 @@
     <div class="topbar">
       <h1 id="pageTitle">Dashboard</h1>
       <div class="topbar-user">
-        <span>Prof. Junaed Ahmed</span>
-        <div class="avatar">JA</div>
+        <span>Loading…</span>
+        <div class="avatar">…</div>
       </div>
     </div>
 
@@ -53,17 +53,14 @@
             <div class="stat-num" id="totalPapers">0</div>
             <div class="stat-label">Total papers</div>
           </div>
-
           <div class="stat-card">
             <div class="stat-num" id="pendingDecisions">0</div>
             <div class="stat-label">Pending decisions</div>
           </div>
-
           <div class="stat-card">
             <div class="stat-num" id="activeReviewers">0</div>
             <div class="stat-label">Active reviewers</div>
           </div>
-
           <div class="stat-card">
             <div class="stat-num" id="totalTracks">0</div>
             <div class="stat-label">Tracks</div>
@@ -77,23 +74,17 @@
           </div>
           <table class="data-table">
             <thead>
-              <tr><th>Paper ID</th><th>Title</th><th>Track</th><th>Reviews in</th><th></th></tr>
+              <tr>
+                <th>Paper ID</th>
+                <th>Title</th>
+                <th>Track</th>
+                <th>Reviews</th>
+                <th>Avg. score</th>
+                <th></th>
+              </tr>
             </thead>
-            <tbody>
-              <tr>
-                <td class="mono">P-1038</td>
-                <td>Efficient Query Optimization in Distributed Databases</td>
-                <td>Databases</td>
-                <td>3 / 3</td>
-                <td><button class="btn-ghost" data-goto="decisions">Decide</button></td>
-              </tr>
-              <tr>
-                <td class="mono">P-1029</td>
-                <td>A Survey of Federated Learning Privacy Techniques</td>
-                <td>Security</td>
-                <td>2 / 3</td>
-                <td><button class="btn-ghost" data-goto="decisions">Decide</button></td>
-              </tr>
+            <tbody id="pendingDecisionsBody">
+              <tr><td colspan="6">Loading pending decisions...</td></tr>
             </tbody>
           </table>
         </div>
@@ -105,15 +96,18 @@
           <div class="panel-head"><h2>All submitted papers</h2></div>
           <table class="data-table">
             <thead>
-              <tr><th>Paper ID</th><th>Title</th><th>Track</th><th>Status</th><th></th></tr>
+              <tr>
+                <th>Paper ID</th>
+                <th>Title</th>
+                <th>Track</th>
+                <th>Status</th>
+                <th>Reviews</th>
+                <th>Avg. score</th>
+              </tr>
             </thead>
-            <tbody>
-              <tbody id="papersTableBody">
-            <tr>
-              <td colspan="6">Loading papers...</td>
-            </tr>
-          </tbody>
-          </tbody>
+            <tbody id="papersTableBody">
+              <tr><td colspan="6">Loading papers...</td></tr>
+            </tbody>
           </table>
         </div>
       </section>
@@ -123,22 +117,22 @@
         <div class="panel">
           <div class="panel-head"><h2>Assign a reviewer</h2></div>
           <div class="panel-body">
-            <form id="assignForm" data-mock-submit="editor.php?action=assign_reviewer">
+            <form id="assignForm">
               <div class="field">
                 <label for="aPaper">Paper</label>
                 <select id="aPaper" name="paper_id" required>
-                <option value="">Loading papers...</option>
-              </select>
+                  <option value="">Loading papers...</option>
+                </select>
               </div>
               <div class="field">
                 <label for="aReviewer">Reviewer</label>
                 <select id="aReviewer" name="reviewer_id" required>
-                <option value="">Loading reviewers...</option>
-              </select>
+                  <option value="">Loading reviewers...</option>
+                </select>
               </div>
               <div class="field">
                 <label for="aDate">Assignment date</label>
-                <input id="aDate" name="assignment_date" type="date" data-default-today required>
+                <input id="aDate" name="assignment_date" type="date" required>
               </div>
               <button class="btn-primary" type="submit">Assign Reviewer</button>
               <div class="form-msg"></div>
@@ -153,11 +147,15 @@
           <div class="panel-head"><h2>Papers awaiting a decision</h2></div>
           <table class="data-table">
             <thead>
-              <tr><th>Paper ID</th><th>Title</th><th>Avg. score</th><th>Recommendations</th></tr>
+              <tr>
+                <th>Paper ID</th>
+                <th>Title</th>
+                <th>Avg. score</th>
+                <th>Recommendations</th>
+              </tr>
             </thead>
-            <tbody>
-              <tr><td class="mono">P-1038</td><td>Efficient Query Optimization in Distributed Databases</td><td>8.3</td><td>Accept, Accept, Revise</td></tr>
-              <tr><td class="mono">P-1029</td><td>A Survey of Federated Learning Privacy Techniques</td><td>5.5</td><td>Revise, Reject</td></tr>
+            <tbody id="decisionsTableBody">
+              <tr><td colspan="4">Loading pending decisions...</td></tr>
             </tbody>
           </table>
         </div>
@@ -165,13 +163,11 @@
         <div class="panel">
           <div class="panel-head"><h2>Record final decision</h2></div>
           <div class="panel-body">
-            <form id="decisionForm" data-mock-submit="editor.php?action=record_decision">
+            <form id="decisionForm">
               <div class="field">
                 <label for="dPaper">Paper</label>
                 <select id="dPaper" name="paper_id" required>
-                  <option value="">Select a paper</option>
-                  <option value="P-1038">P-1038 — Efficient Query Optimization in Distributed Databases</option>
-                  <option value="P-1029">P-1029 — A Survey of Federated Learning Privacy Techniques</option>
+                  <option value="">Loading papers...</option>
                 </select>
               </div>
               <div class="field-row">
@@ -186,7 +182,7 @@
                 </div>
                 <div class="field">
                   <label for="dDate">Decision date</label>
-                  <input id="dDate" name="decision_date" type="date" data-default-today required>
+                  <input id="dDate" name="decision_date" type="date" required>
                 </div>
               </div>
               <div class="field">
@@ -206,13 +202,17 @@
           <div class="panel-head"><h2>Reviewer directory</h2></div>
           <table class="data-table">
             <thead>
-              <tr><th>Reviewer ID</th><th>Name</th><th>Email</th><th>Expertise</th><th>Active assignments</th></tr>
+              <tr>
+                <th>Reviewer ID</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Expertise</th>
+                <th>Active assignments</th>
+                <th>Total assignments</th>
+              </tr>
             </thead>
-            <tbody>
-              <tr><td class="mono">R-500</td><td>Dr. Farhana Islam</td><td>farhana@univ.edu</td><td>Databases</td><td>2</td></tr>
-              <tr><td class="mono">R-501</td><td>Dr. Rezwan Ahmed</td><td>rezwan@univ.edu</td><td>Machine Learning</td><td>1</td></tr>
-              <tr><td class="mono">R-502</td><td>Dr. Samiul Haque</td><td>samiul@univ.edu</td><td>Security</td><td>3</td></tr>
-              <tr><td class="mono">R-503</td><td>Dr. Tanvir Malik</td><td>tanvir@univ.edu</td><td>Human-Computer Interaction</td><td>0</td></tr>
+            <tbody id="reviewersTableBody">
+              <tr><td colspan="6">Loading reviewers...</td></tr>
             </tbody>
           </table>
         </div>
@@ -223,6 +223,7 @@
 
 </div>
 
+<script src="js/api.js"></script>
 <script src="js/dashboard.js"></script>
 <script src="js/editor.js"></script>
 </body>

@@ -1,0 +1,13 @@
+<?php
+/**
+ * Copy this file to api/config.local.php and adjust the values for your
+ * environment. The file is ignored by git. Any key here overrides the
+ * defaults / environment variables in api/config.php.
+ */
+
+return [
+    'db_user'       => 'rpms',
+    'db_password'   => 'change-me',
+    'db_connection' => 'Nishad:1521/XE',
+    'db_charset'    => 'AL32UTF8',
+];

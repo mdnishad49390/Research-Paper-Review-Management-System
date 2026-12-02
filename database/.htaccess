@@ -1,0 +1,2 @@
+# Database scripts are for deployment only; never serve them over HTTP.
+Require all denied

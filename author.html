@@ -60,8 +60,8 @@
       <h1 id="pageTitle">Dashboard</h1>
 
       <div class="topbar-user">
-        <span>Rahim Ahmed</span>
-        <div class="avatar">RA</div>
+        <span>Loading…</span>
+        <div class="avatar">…</div>
       </div>
 
     </div>
@@ -152,8 +152,7 @@
 
           <div class="panel-body">
 
-            <form id="submitPaperForm"
-                  data-mock-submit="author.php?action=submit_paper">
+            <form id="submitPaperForm">
 
               <div class="field">
 
@@ -193,27 +192,7 @@
                     name="track_id"
                     required>
 
-                    <option value="">Select a track</option>
-
-                    <option value="1">
-                      Artificial Intelligence
-                    </option>
-
-                    <option value="2">
-                      Machine Learning
-                    </option>
-
-                    <option value="3">
-                      Data Science
-                    </option>
-
-                    <option value="4">
-                      Cyber Security
-                    </option>
-
-                    <option value="5">
-                      Cloud Computing
-                    </option>
+                    <option value="">Loading tracks...</option>
 
                   </select>
 
@@ -263,8 +242,8 @@
                   placeholder="Comma-separated names or emails">
 
                 <p class="hint">
-                  Matches the many-to-many Writes relationship —
-                  each name becomes a row in Paper_Author.
+                  Separate names or emails with commas. Each co-author is
+                  linked through the AUTHOR_PAPER table.
                 </p>
 
               </div>
@@ -338,6 +317,7 @@
 </div>
 
 
+<script src="js/api.js"></script>
 <script src="js/dashboard.js"></script>
 
 </body>
