@@ -185,16 +185,93 @@
                   <input id="dDate" name="decision_date" type="date" required>
                 </div>
               </div>
-              <div class="field">
-                <label for="dRemarks">Remarks</label>
-                <input id="dRemarks" name="remarks" type="text" placeholder="Summary shown to the author" required>
+              <div class="panel-body">
+                <form id="decisionForm">
+                  <div class="field">
+                    <label for="dPaper">Paper</label>
+                    <select
+                      id="dPaper"
+                      name="paper_id"
+                      required
+                    >
+                      <option value="">
+                        Loading papers...
+                      </option>
+                    </select>
+                  </div>
+
+                  <!-- Status + Date -->
+                  <div class="field-row">
+                    <div class="field">
+                      <label for="dStatus">
+                        Final status
+                      </label>
+                      <select
+                        id="dStatus"
+                        name="final_status"
+                        required
+                      >
+                        <option value="">
+                          Select
+                        </option>
+                        <option value="Accepted">
+                          Accepted
+                        </option>
+                        <option value="Rejected">
+                          Rejected
+                        </option>
+                        <option value="Minor Revision">
+                          Minor Revision
+                        </option>
+                        <option value="Major Revision">
+                          Major Revision
+                        </option>
+                      </select>
+                    </div>
+
+                    <div class="field">
+                      <label for="dDate">
+                        Decision date
+                      </label>
+                      <input
+                        id="dDate"
+                        name="decision_date"
+                        type="date"
+                        data-default-today
+                        required
+                      >
+                    </div>
+                  </div>
+
+                  <!-- Remarks -->
+                  <div class="field">
+                    <label for="dRemarks">
+                      Remarks
+                    </label>
+                    <input
+                      id="dRemarks"
+                      name="remarks"
+                      type="text"
+                      maxlength="300"
+                      placeholder="Summary shown to the author"
+                      required
+                    >
+                  </div>
+
+                  <button
+                    id="recordDecisionBtn"
+                    class="btn-primary"
+                    type="button"
+                  >
+                    Record Decision
+                  </button>
+
+                  <div class="form-msg"></div>
+                </form>
               </div>
-              <button class="btn-primary" type="submit">Record Decision</button>
-              <div class="form-msg"></div>
-            </form>
-          </div>
-        </div>
-      </section>
+            </div>
+
+          </section>
 
       <!-- ================= REVIEWERS ================= -->
       <section class="dash-page" id="page-reviewers">

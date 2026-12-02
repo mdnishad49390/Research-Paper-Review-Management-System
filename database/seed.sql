@@ -238,6 +238,13 @@ VALUES
    '$2y$10$TxrHHsRkQXloW009nZszhuvV476lVtWcO/yVzXuA6p.utEVHYBhjS',
    'REVIEWER', 'Dr. Tanvir Malik', NULL, 4, DATE '2025-12-01');
 
+INSERT INTO APP_USER
+  (USER_ID, USERNAME, EMAIL, PASSWORD_HASH, ROLE, DISPLAY_NAME, AUTHOR_ID, REVIEWER_ID, CREATED_AT)
+VALUES
+  (9, 'admin', 'admin@rprms.edu',
+   '$2y$10$TxrHHsRkQXloW009nZszhuvV476lVtWcO/yVzXuA6p.utEVHYBhjS',
+   'ADMIN', 'System Administrator', NULL, NULL, DATE '2025-12-01');
+
 -- ------------------------------------------------------------
 -- Final decisions
 -- ------------------------------------------------------------

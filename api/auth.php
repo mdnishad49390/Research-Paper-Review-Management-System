@@ -23,8 +23,9 @@ function role_redirect(string $role): string
         case 'REVIEWER':
             return 'reviewer.html';
         case 'EDITOR':
-        case 'ADMIN':
             return 'editor.html';
+        case 'ADMIN':
+            return 'admin.html';
         default:
             return 'index.html';
     }

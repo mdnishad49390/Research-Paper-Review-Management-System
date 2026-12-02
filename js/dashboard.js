@@ -12,6 +12,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     author: ["AUTHOR"],
     reviewer: ["REVIEWER"],
     editor: ["EDITOR", "ADMIN"],
+    admin: ["ADMIN"],
   };
 
   const session = await RPRMS.guardPage(allowedRoles[bodyRole] || []);
@@ -19,6 +20,20 @@ document.addEventListener("DOMContentLoaded", async () => {
     return;
   }
 
+  document
+    .querySelectorAll("input[data-default-today]")
+    .forEach((input) => {
+
+      if (!input.value) {
+
+        const today =
+          new Date().toISOString().split("T")[0];
+
+        input.value = today;
+
+      }
+
+    });
   /* ============================================================
      BASIC NAVIGATION
      ============================================================ */

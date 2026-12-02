@@ -4,7 +4,8 @@ A vanilla HTML/CSS/JavaScript front end with a procedural PHP + Oracle (`oci8`) 
 
 - **Author** — register/sign in, submit a paper with a PDF/DOCX file, list papers, and see status.
 - **Reviewer** — sign in, see assigned papers, and submit a score/recommendation/comments.
-- **Editor / Admin** — sign in, see dashboard metrics, browse papers and reviewers, assign reviewers, and record final decisions.
+- **Editor** — sign in, see dashboard metrics, browse papers and reviewers, assign reviewers, and record final decisions.
+- **Admin** — manage accounts, papers, tracks, and reviewers; review system-wide activity and final decisions.
 
 ---
 
@@ -55,6 +56,7 @@ All seeded accounts use the password **`password123`**.
 | Username | Role | Profile |
 | --- | --- | --- |
 | `editor` | Editor | Prof. Junaed Ahmed |
+| `admin` | Admin | System Administrator |
 | `rahim` | Author | Rahim Ahmed |
 | `ayesha` | Author | Ayesha Karim |
 | `imran` | Author | Imran Hossain |
@@ -124,6 +126,7 @@ Make sure `uploads/` exists and is writable. Uploaded files are saved with rando
 - Login accepts a username or email.
 - Successful login regenerates the PHP session ID and stores the role, display name, and linked author/reviewer ID in `$_SESSION`.
 - `api/author.php` requires `AUTHOR`; `api/reviewer.php` requires `REVIEWER`; `api/editor.php` requires `EDITOR` or `ADMIN`.
+- `api/admin.php` requires `ADMIN`; state-changing requests require the session CSRF token.
 - Dashboard pages call `RPRMS.guardPage()` on load and redirect unauthenticated or wrong-role users.
 - State-changing requests require an `X-CSRF-Token` header that matches the session token.
 - API responses never expose raw Oracle error text; details are written to the PHP error log.
@@ -179,6 +182,10 @@ A review can only be submitted for an assignment owned by the current reviewer, 
 `assign_reviewer` prevents duplicate reviewer/paper assignments, rejects papers with a final decision, creates the assignment, and moves the paper to `Under Review` when appropriate.
 
 `record_decision` inserts or updates `DECISION`, stores the editor's `APP_USER` ID, and updates `PAPER.PAPER_STATUS` to `Accepted`, `Rejected`, or `Revision Required`.
+
+### `api/admin.php` (ADMIN only)
+
+The Admin portal at `admin.html` provides system-wide statistics, account management, paper and track management, reviewer management, and review/decision history. Admin accounts are seeded by `database/seed.sql`; creating Author or Reviewer accounts also creates or links the corresponding profile.
 
 ---
 
@@ -237,4 +244,3 @@ A paper with `Accepted` or `Rejected` can no longer receive new reviewer assignm
 - `DECISION.DECIDED_BY`
 
 Back up any data first, then run `database/schema.sql` and `database/seed.sql`. If you must preserve existing production data, create a migration that adds those columns, maps `APP_USER` rows to `AUTHOR` / `REVIEWER` by email, and creates `SEQ_USER` above the current maximum `USER_ID` instead of dropping the tables.
-

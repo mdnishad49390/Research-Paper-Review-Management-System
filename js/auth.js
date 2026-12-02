@@ -3,6 +3,19 @@
    Login / registration + institutional tab switching.
    ============================================================ */
 
+function togglePasswordVisibility(targetId, button) {
+  const input = document.getElementById(targetId);
+  if (!input || !button) return;
+
+  const visible = input.type === "password";
+  input.type = visible ? "text" : "password";
+
+  const openIcon = button.querySelector(".eye-open");
+  const closedIcon = button.querySelector(".eye-closed");
+  if (openIcon) openIcon.style.display = visible ? "none" : "";
+  if (closedIcon) closedIcon.style.display = visible ? "" : "none";
+}
+
 document.addEventListener("DOMContentLoaded", async () => {
   const existingSession = await RPRMS.fetchSession();
 
@@ -49,19 +62,33 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   const loginForm = document.getElementById("loginForm");
   const loginMsg = document.getElementById("loginMsg");
+  const loginAlert = document.getElementById("loginAlert");
+
+  function showMessage(messageElement, alertElement, message, success) {
+    if (messageElement) {
+      messageElement.textContent = message;
+      messageElement.classList.toggle("success", Boolean(success));
+    }
+
+    if (alertElement) {
+      alertElement.textContent = message;
+      alertElement.classList.toggle("success", Boolean(success));
+      alertElement.classList.toggle("error", Boolean(message) && !success);
+      alertElement.style.display = message ? "flex" : "none";
+    }
+  }
 
   if (loginForm) {
     loginForm.addEventListener("submit", async (event) => {
       event.preventDefault();
 
-      loginMsg.textContent = "";
-      loginMsg.classList.remove("success");
+      showMessage(loginMsg, loginAlert, "", false);
 
       const username = document.getElementById("loginUser").value.trim();
       const password = document.getElementById("loginPass").value;
 
       if (!username || !password) {
-        loginMsg.textContent = "Enter your username/email and password.";
+        showMessage(loginMsg, loginAlert, "Enter your username/email and password.", false);
         return;
       }
 
@@ -88,13 +115,13 @@ document.addEventListener("DOMContentLoaded", async () => {
           .catch(() => ({ success: false, error: "Unexpected server response." }));
 
         if (!response.ok || !data.success) {
-          loginMsg.textContent = data.error || "Invalid username/email or password.";
+          showMessage(loginMsg, loginAlert, data.error || "Invalid username/email or password.", false);
           return;
         }
 
         window.location.href = data.redirect || RPRMS.roleHome(data.role);
       } catch (error) {
-        loginMsg.textContent = "Could not reach the server. Please try again.";
+        showMessage(loginMsg, loginAlert, "Could not reach the server. Please try again.", false);
       } finally {
         if (submitButton) {
           submitButton.disabled = false;
@@ -107,13 +134,13 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   const registerForm = document.getElementById("registerForm");
   const registerMsg = document.getElementById("registerMsg");
+  const registerAlert = document.getElementById("registerAlert");
 
   if (registerForm) {
     registerForm.addEventListener("submit", async (event) => {
       event.preventDefault();
 
-      registerMsg.textContent = "";
-      registerMsg.classList.remove("success");
+      showMessage(registerMsg, registerAlert, "", false);
 
       const name = document.getElementById("regName").value.trim();
       const email = document.getElementById("regEmail").value.trim();
@@ -123,17 +150,17 @@ document.addEventListener("DOMContentLoaded", async () => {
       const password2 = document.getElementById("regPass2").value;
 
       if (!name || !email || !username || !password) {
-        registerMsg.textContent = "Fill in all required fields.";
+        showMessage(registerMsg, registerAlert, "Fill in all required fields.", false);
         return;
       }
 
       if (password.length < 8) {
-        registerMsg.textContent = "Password must be at least 8 characters long.";
+        showMessage(registerMsg, registerAlert, "Password must be at least 8 characters long.", false);
         return;
       }
 
       if (password !== password2) {
-        registerMsg.textContent = "Passwords do not match.";
+        showMessage(registerMsg, registerAlert, "Passwords do not match.", false);
         return;
       }
 
@@ -167,13 +194,16 @@ document.addEventListener("DOMContentLoaded", async () => {
           .catch(() => ({ success: false, error: "Unexpected server response." }));
 
         if (!response.ok || !data.success) {
-          registerMsg.textContent = data.error || "Could not create account.";
+          showMessage(registerMsg, registerAlert, data.error || "Could not create account.", false);
           return;
         }
 
-        registerMsg.textContent =
-          data.message || "Account created — you can sign in now.";
-        registerMsg.classList.add("success");
+        showMessage(
+          registerMsg,
+          registerAlert,
+          data.message || "Account created — you can sign in now.",
+          true
+        );
         registerForm.reset();
 
         const loginUser = document.getElementById("loginUser");
@@ -183,7 +213,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         window.setTimeout(() => switchTab("login"), 700);
       } catch (error) {
-        registerMsg.textContent = "Could not reach the server. Please try again.";
+        showMessage(registerMsg, registerAlert, "Could not reach the server. Please try again.", false);
       } finally {
         if (submitButton) {
           submitButton.disabled = false;
