@@ -3,8 +3,9 @@
  * RPRMS runtime configuration.
  *
  * Values are read from environment variables so credentials do not have to be
- * committed. The existing local Oracle XE values are kept as development
- * defaults; override them in production:
+ * committed. Set RPRMS_DB_PASSWORD (and optionally the other values) in the
+ * environment or in api/config.local.php before starting the application.
+ * No real database password is stored in this file.
  *
  *   RPRMS_DB_USER, RPRMS_DB_PASSWORD, RPRMS_DB_CONNECTION, RPRMS_DB_CHARSET
  *
@@ -24,7 +25,7 @@ function rpms_config(): array
 
     $config = [
         'db_user'       => getenv('RPRMS_DB_USER') ?: 'rpms',
-        'db_password'   => getenv('RPRMS_DB_PASSWORD') ?: 'rpms123',
+        'db_password'   => getenv('RPRMS_DB_PASSWORD') ?: '',
         'db_connection' => getenv('RPRMS_DB_CONNECTION') ?: 'Nishad:1521/XE',
         'db_charset'    => getenv('RPRMS_DB_CHARSET') ?: 'AL32UTF8',
 

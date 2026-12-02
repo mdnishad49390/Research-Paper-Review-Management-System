@@ -73,7 +73,7 @@ Database credentials are no longer hard-coded in `api/db.php`. They are read by 
 
 ```text
 RPRMS_DB_USER        default: rpms
-RPRMS_DB_PASSWORD    default: rpms123
+RPRMS_DB_PASSWORD    required: set via environment or api/config.local.php
 RPRMS_DB_CONNECTION  default: Nishad:1521/XE
 RPRMS_DB_CHARSET     default: AL32UTF8
 ```
@@ -94,7 +94,7 @@ $env:RPRMS_DB_PASSWORD = "your-password"
 $env:RPRMS_DB_CONNECTION = "Nishad:1521/XE"
 ```
 
-For production, set these in the web-server/PHP-FPM environment and remove the development fallbacks if desired.
+For production, set these in the web-server/PHP-FPM environment. The repository intentionally contains no real database password.
 
 ---
 
